@@ -9,9 +9,30 @@ repository.workspace = true
 description = "Key store traits, envelope encryption, BIP-32/44/84 and SLIP-0010 derivation for Sigward"
 
 [dependencies]
+aes-gcm = { workspace = true }
+argon2 = { workspace = true }
 async-trait = { workspace = true }
+base64 = { workspace = true }
+bech32 = { workspace = true }
+bip39 = { workspace = true }
+bitcoin = { workspace = true }
+bs58 = { workspace = true }
+chrono = { workspace = true }
+crc = { workspace = true }
+ed25519-dalek = { workspace = true }
+hex = { workspace = true }
+hmac = { workspace = true }
+k256 = { workspace = true }
+rand = { workspace = true }
+reqwest = { workspace = true }
+ripemd = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+sha3 = { workspace = true }
 sigward-models = { workspace = true }
+subtle = { workspace = true }
 thiserror = { workspace = true }
+tracing = { workspace = true }
 uuid = { workspace = true }
 zeroize = { workspace = true }

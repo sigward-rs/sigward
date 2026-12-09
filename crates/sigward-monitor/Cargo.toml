@@ -11,12 +11,21 @@ description = "Multi-chain deposit watcher, automated sweeper, and HMAC webhook 
 [dependencies]
 anyhow = { workspace = true }
 chrono = { workspace = true }
+hex = { workspace = true }
+hmac = { workspace = true }
+prometheus = { workspace = true }
 reqwest = { workspace = true }
+rust_decimal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 sigward-chains = { workspace = true }
 sigward-core = { workspace = true }
 sigward-db = { workspace = true }
 sigward-models = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+wiremock = { workspace = true }

@@ -12,12 +12,22 @@ description = "Axum 0.8 REST API server and HMAC/RBAC authentication middleware 
 anyhow = { workspace = true }
 axum = { workspace = true }
 chrono = { workspace = true }
+hex = { workspace = true }
+hmac = { workspace = true }
+prometheus = { workspace = true }
+rust_decimal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 sigward-core = { workspace = true }
 sigward-db = { workspace = true }
 sigward-models = { workspace = true }
+subtle = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }
 tower-http = { workspace = true }
 tracing = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+wiremock = { workspace = true }

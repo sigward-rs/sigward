@@ -33,6 +33,11 @@ tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
+# TLS
+tokio-rustls = "0.26"
+rustls = "0.23"
+rustls-pemfile = "2.2"
+
 # Serialization & config
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -48,20 +53,38 @@ rust_decimal = { version = "1.37", features = ["serde", "serde-with-str", "db-po
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.16", features = ["v4", "serde"] }
 
-# Crypto primitives & memory safety
+# Crypto, key derivation & encodings
+argon2 = "0.5"
+aes-gcm = "0.10"
+bip39 = { version = "2.1", features = ["rand"] }
+k256 = { version = "0.13", features = ["ecdsa", "sha256"] }
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 zeroize = { version = "1.8", features = ["derive"] }
 hex = "0.4"
 base64 = "0.22"
+bs58 = { version = "0.5", features = ["check"] }
+bech32 = "0.11"
+crc = "3.2"
 sha2 = "0.10"
+sha3 = "0.10"
+ripemd = "0.1"
 hmac = "0.12"
 rand = "0.8"
 subtle = "2.6"
 
-# Error handling & observability
+# Blockchain protocol libraries
+bitcoin = { version = "0.32", features = ["rand-std", "serde", "secp-recovery"] }
+alloy = { version = "1.0", features = ["consensus", "contract", "eips", "network", "providers", "rlp", "rpc-types", "signer-local", "sol-types", "transport-http", "transports"] }
+
+# Error handling, observability & metrics
 thiserror = "2.0"
 anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+prometheus = "0.13"
+
+# Test mocking
+wiremock = "0.6"
 
 # Internal workspace crates
 sigward-models = { path = "crates/sigward-models" }
