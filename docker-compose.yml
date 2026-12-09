@@ -1,0 +1,159 @@
+# Sigward local & staging stack:
+#   - postgres:16-alpine (persistence, migrations, UTXO/nonce locks, webhooks, audit log)
+#   - sigward-signer     (isolated hardened key-custody & signing daemon, read-only rootfs)
+#   - sigward            (control-plane REST API + multi-chain deposit monitor/sweeper/webhooks)
+#
+# Quickstart (testnet by default):
+#   export SIGWARD_SEED_PASSPHRASE="replace-with-high-entropy-passphrase"
+#   export POSTGRES_PASSWORD="replace-with-strong-db-password"
+#   docker compose up --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sigward}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sigward_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-sigward}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks:
+      - sigward_internal
+
+  # Runs embedded PostgreSQL migrations once before starting sigward-signer and sigward.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SIGWARD_NETWORK: ${SIGWARD_NETWORK:-testnet}
+      DATABASE_URL: postgres://${POSTGRES_USER:-sigward}:${POSTGRES_PASSWORD:-sigward_dev_change_me}@postgres:5432/${POSTGRES_DB:-sigward}
+      RUST_LOG: ${RUST_LOG:-info}
+    command: ["migrate"]
+    restart: "no"
+    networks:
+      - sigward_internal
+
+  # Isolated signing daemon — holds decrypted key material only in zeroized short-TTL memory.
+  # Shares ONLY the Unix domain socket volume `/run/sigward` with `sigward` (mode 0600, UID 65532).
+  sigward-signer:
+    build:
+      context: .
+      dockerfile: Dockerfile.signer
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sigward}:${POSTGRES_PASSWORD:-sigward_dev_change_me}@postgres:5432/${POSTGRES_DB:-sigward}
+      SIGWARD_SIGNER_UNIX_SOCKET: /run/sigward/signer.sock
+      # Keystore mode: local | vault-transit | kms
+      SIGWARD_KEYSTORE_MODE: ${SIGWARD_KEYSTORE_MODE:-local}
+      # REQUIRED in local mode (fail-closed — no default in binary; supply via .env or secret manager).
+      SIGWARD_SEED_PASSPHRASE: ${SIGWARD_SEED_PASSPHRASE:?SIGWARD_SEED_PASSPHRASE must be set}
+      # Optional HashiCorp Vault Transit settings (when SIGWARD_KEYSTORE_MODE=vault-transit):
+      # VAULT_ADDR: https://vault.internal:8200
+      # VAULT_TOKEN: ""
+      # VAULT_TRANSIT_MOUNT: transit
+      # VAULT_TRANSIT_KEY: sigward-master-seed
+      # Optional External KMS settings (when SIGWARD_KEYSTORE_MODE=kms):
+      # SIGWARD_KMS_ENDPOINT: https://kms-proxy.internal
+      # SIGWARD_KMS_KEY_ID: arn:aws:kms:us-east-1:123456789012:key/...
+      # SIGWARD_KMS_AUTH_TOKEN: ""
+      # Optional signer-side circuit breaker & attestation policy JSON file:
+      # SIGWARD_SIGNER_POLICY_CONFIG: /etc/sigward-signer/policy.json
+      SIGWARD_SEED_CACHE_TTL_SECS: ${SIGWARD_SEED_CACHE_TTL_SECS:-300}
+      RUST_LOG: ${RUST_LOG:-info,sigward_signer=info}
+    volumes:
+      - signer_socket:/run/sigward
+    networks:
+      - sigward_internal
+
+  # Control-plane API server + deposit monitor + automated sweeper + webhook dispatcher.
+  sigward:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      sigward-signer:
+        condition: service_started
+    ports:
+      - "${SIGWARD_HOST_BIND:-127.0.0.1}:${SIGWARD_PORT:-8950}:8950"
+    environment:
+      # Operating network: `testnet` (default for local/staging) or `mainnet`.
+      SIGWARD_NETWORK: ${SIGWARD_NETWORK:-testnet}
+      SIGWARD_BIND_ADDR: 0.0.0.0:8950
+      DATABASE_URL: postgres://${POSTGRES_USER:-sigward}:${POSTGRES_PASSWORD:-sigward_dev_change_me}@postgres:5432/${POSTGRES_DB:-sigward}
+      SIGWARD_SIGNER_SOCKET: /run/sigward/signer.sock
+      # Hardened CORS: comma-separated origins; empty denies cross-origin requests.
+      SIGWARD_CORS_ORIGINS: ${SIGWARD_CORS_ORIGINS:-}
+      # Optional custom asset registry TOML path (defaults to embedded mainnet/testnet preset):
+      # SIGWARD_ASSETS_CONFIG: /etc/sigward/assets.custom.toml
+
+      # --- Chain RPC Endpoints (testnet defaults; override for mainnet/private nodes) ---
+      SIGWARD_BTC_RPC_URL: ${SIGWARD_BTC_RPC_URL:-https://mempool.space/testnet/api}
+      SIGWARD_LTC_RPC_URL: ${SIGWARD_LTC_RPC_URL:-https://ltc-testnet.trezor.io}
+      SIGWARD_DOGE_RPC_URL: ${SIGWARD_DOGE_RPC_URL:-https://doge-testnet.trezor.io}
+      SIGWARD_ETH_RPC_URL: ${SIGWARD_ETH_RPC_URL:-https://rpc.sepolia.org}
+      SIGWARD_BSC_RPC_URL: ${SIGWARD_BSC_RPC_URL:-https://data-seed-prebsc-1-s1.bnbchain.org:8545}
+      SIGWARD_SOL_RPC_URL: ${SIGWARD_SOL_RPC_URL:-https://api.devnet.solana.com}
+      SIGWARD_TRON_RPC_URL: ${SIGWARD_TRON_RPC_URL:-https://nile.trongrid.io}
+      SIGWARD_TON_RPC_URL: ${SIGWARD_TON_RPC_URL:-https://testnet.toncenter.com/api/v2}
+      SIGWARD_XRPL_RPC_URL: ${SIGWARD_XRPL_RPC_URL:-https://s.altnet.rippletest.net:51234}
+
+      # --- Optional API Keys for rate-limited public providers ---
+      # SIGWARD_TRON_API_KEY: ""
+      # SIGWARD_TON_API_KEY: ""
+
+      # --- Monitor / Sweeper / Webhook Tuning ---
+      SIGWARD_MONITOR_POLL_SECS: ${SIGWARD_MONITOR_POLL_SECS:-15}
+      SIGWARD_MONITOR_SWEEP_SECS: ${SIGWARD_MONITOR_SWEEP_SECS:-60}
+      SIGWARD_MONITOR_WEBHOOK_SECS: ${SIGWARD_MONITOR_WEBHOOK_SECS:-5}
+
+      RUST_LOG: ${RUST_LOG:-info,sigward=info}
+    command: ["--network", "${SIGWARD_NETWORK:-testnet}", "all", "--bind", "0.0.0.0:8950"]
+    volumes:
+      - signer_socket:/run/sigward
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    networks:
+      - sigward_internal
+      - sigward_egress
+
+volumes:
+  postgres_data:
+  signer_socket:
+
+networks:
+  sigward_internal:
+    driver: bridge
+  sigward_egress:
+    driver: bridge

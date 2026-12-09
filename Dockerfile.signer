@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1.7
+# Minimal, hardened distroless image for the isolated `sigward-signer` daemon.
+# - Runs strictly as non-root UID/GID 65532 (`nonroot`) with zero shell or package manager.
+# - Compatible with `--read-only` root filesystem (mount `/run/sigward` as a writable volume/tmpfs).
+# - Fails closed on startup if required encryption credentials or listener flags are omitted.
+
+FROM rust:1.85-bookworm AS builder
+
+WORKDIR /src
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    pkg-config \
+    cmake \
+    clang \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY Cargo.toml Cargo.lock ./
+COPY config ./config
+COPY crates ./crates
+
+RUN cargo build --release --locked --package sigward-signer --bin sigward-signer \
+    && strip /src/target/release/sigward-signer \
+    && mkdir -p /runtime-dirs/run/sigward /runtime-dirs/etc/sigward-signer \
+    && chmod 0700 /runtime-dirs/run/sigward \
+    && chmod 0750 /runtime-dirs/etc/sigward-signer
+
+FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
+
+COPY --from=builder --chown=65532:65532 /runtime-dirs/run/sigward /run/sigward
+COPY --from=builder --chown=65532:65532 /runtime-dirs/etc/sigward-signer /etc/sigward-signer
+COPY --from=builder /src/target/release/sigward-signer /usr/local/bin/sigward-signer
+
+ENV SIGWARD_SIGNER_UNIX_SOCKET=/run/sigward/signer.sock \
+    SIGWARD_KEYSTORE_MODE=local \
+    RUST_LOG=info,sigward_signer=info,sigward_keys=info
+
+USER 65532:65532
+
+ENTRYPOINT ["/usr/local/bin/sigward-signer"]

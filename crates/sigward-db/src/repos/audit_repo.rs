@@ -81,7 +81,11 @@ impl<'a> AuditRepo<'a> {
     }
 
     pub async fn list(&self, filter: &AuditLogFilter) -> DbResult<Vec<AuditLogRow>> {
-        let limit = if filter.limit <= 0 { 100 } else { filter.limit.min(1000) };
+        let limit = if filter.limit <= 0 {
+            100
+        } else {
+            filter.limit.min(1000)
+        };
         let offset = filter.offset.max(0);
         let rows = sqlx::query_as::<_, AuditLogRow>(
             r#"

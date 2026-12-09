@@ -1,0 +1,220 @@
+# =============================================================================
+# Sigward Production & Testnet Configuration Template
+# =============================================================================
+# Copy this file to `/etc/sigward/sigward.toml` (or `./sigward.toml`) and adapt
+# to your environment. Secrets (database passwords, API keys, seed passphrases,
+# Vault/KMS tokens, webhook secrets) MUST be injected via environment variables
+# or a secret manager — NEVER commit plaintext secrets into version control.
+
+[general]
+# Operating network mode: "testnet" (recommended for initial bring-up) or "mainnet".
+# Override via CLI `--network` or env `SIGWARD_NETWORK`.
+network = "testnet"
+
+# Optional path to a custom TOML asset registry overriding the embedded
+# `config/assets.mainnet.toml` / `config/assets.testnet.toml` presets.
+# Override via `SIGWARD_ASSETS_CONFIG`.
+# assets_config = "/etc/sigward/assets.custom.toml"
+
+# Structured logging filter (`RUST_LOG`). Use `json` log format in production.
+log_filter = "info,sigward=info,sqlx=warn"
+
+[database]
+# PostgreSQL 16+ connection string. Set via `DATABASE_URL` in production.
+# Require `sslmode=require` (or `verify-full`) for non-local connections.
+url = "postgres://sigward:REPLACE_ME@127.0.0.1:5432/sigward?sslmode=prefer"
+max_connections = 20
+min_connections = 2
+connect_timeout_secs = 10
+
+[server]
+# Bind address for the control-plane REST API (`SIGWARD_BIND_ADDR`).
+# Bind to 127.0.0.1 or a private VPC interface behind a TLS-terminating proxy.
+bind_addr = "127.0.0.1:8950"
+
+# Hardened CORS allowlist (`SIGWARD_CORS_ORIGINS`, comma-separated).
+# Leave empty to deny all browser cross-origin requests (recommended for S2S APIs).
+cors_allowed_origins = []
+
+# Enable thin Fireblocks compatibility facade at `/compat/fireblocks/v1/*`.
+enable_fireblocks_compat = true
+
+# Request HMAC replay window in seconds (clients send `X-Timestamp`).
+auth_timestamp_window_secs = 300
+
+# Maximum HTTP request body size in bytes (1 MiB default).
+max_body_bytes = 1048576
+
+# =============================================================================
+# Isolated Signer Connection (`sigward-signer`)
+# =============================================================================
+# Control-plane services hold ZERO private keys. Choose EITHER Unix Domain Socket
+# (same host / shared Pod volume, mode 0600) OR Mutual-TLS TCP (separate host/enclave).
+[signer]
+# Transport mode: "unix_socket" or "mtls_tcp"
+transport = "unix_socket"
+
+# Unix Domain Socket path (`SIGWARD_SIGNER_SOCKET` / `SIGWARD_SIGNER_UNIX_SOCKET`).
+unix_socket_path = "/run/sigward/signer.sock"
+
+# Mutual-TLS TCP settings (used when transport = "mtls_tcp"):
+# mtls_endpoint = "signer.internal.example:9443"
+# mtls_client_cert_path = "/etc/sigward/tls/client.crt"
+# mtls_client_key_path = "/etc/sigward/tls/client.key"
+# mtls_ca_cert_path = "/etc/sigward/tls/signer-ca.crt"
+
+# Signer-side circuit-breaker & attestation policy JSON file (loaded by `sigward-signer`).
+# policy_config_path = "/etc/sigward-signer/policy.json"
+
+# =============================================================================
+# Monitor, Sweeper & Webhook Worker
+# =============================================================================
+[monitor]
+# Deposit & in-flight withdrawal polling interval (seconds).
+poll_interval_secs = 15
+
+# Automated deposit-to-omnibus sweep evaluation interval (seconds).
+sweep_interval_secs = 60
+
+# Webhook delivery queue drain interval (seconds).
+webhook_interval_secs = 5
+
+# Enable/disable background subsystems independently.
+enable_deposit_watcher = true
+enable_sweeper = true
+enable_webhook_dispatcher = true
+
+# Default fee tier used for automated sweeps & gas-tank top-ups:
+# "economy" | "standard" | "priority"
+sweep_fee_level = "standard"
+
+# Default master seed UUID used when invoking `sigward-signer` (optional;
+# when omitted, resolved automatically from active `master_seeds` row).
+# active_seed_id = "00000000-0000-0000-0000-000000000000"
+
+[webhooks]
+# Per-request HTTP timeout when POSTing webhook deliveries.
+request_timeout_secs = 15
+
+# Maximum delivery attempts before marking a delivery `failed` (dead-lettered).
+max_attempts = 8
+
+# Base exponential backoff delay in seconds (attempt 1 -> base, 2 -> 2x, 3 -> 4x, ...).
+base_backoff_secs = 10
+
+# Upper cap on retry delay in seconds (e.g. 3600 = 1 hour).
+max_backoff_secs = 3600
+
+# Jitter ratio in [0.0, 0.5] applied symmetrically to avoid thundering-herd retries.
+jitter_ratio = 0.2
+
+# Maximum pending deliveries claimed per dispatch tick.
+batch_size = 50
+
+# =============================================================================
+# Omnibus & Gas-Tank Addresses (per chain)
+# =============================================================================
+# Omnibus addresses receive swept deposits (and act as shared memo-tag deposit
+# addresses on TON and XRPL). Gas-Tank addresses fund native gas (ETH/BNB/TRX)
+# onto captive token deposit addresses before sweeping ERC-20/BEP-20/TRC-20 balances.
+[omnibus]
+# bitcoin  = "tb1q..."   # or bc1q... on mainnet
+# litecoin = "tltc1q..." # or ltc1q... on mainnet
+# dogecoin = "n..."      # or D... on mainnet
+# ethereum = "0x..."
+# bsc      = "0x..."
+# solana   = "..."
+# tron     = "T..."
+# ton      = "EQ..."
+# xrpl     = "r..."
+
+[gas_tank.ethereum]
+# address = "0x..."
+# derivation_path = "m/44'/60'/2'/0/0"
+# max_single_funding = "0.05"    # Hard safety cap in ETH per top-up
+
+[gas_tank.bsc]
+# address = "0x..."
+# derivation_path = "m/44'/60'/2'/0/0"
+# max_single_funding = "0.02"    # Hard safety cap in BNB per top-up
+
+[gas_tank.tron]
+# address = "T..."
+# derivation_path = "m/44'/195'/2'/0/0"
+# max_single_funding = "50"      # Hard safety cap in TRX per top-up
+
+# =============================================================================
+# Chain RPC Endpoints (All 9 Supported Chains)
+# =============================================================================
+# Production deployments MUST run dedicated/private full nodes or authenticated
+# institutional RPC providers with redundancy and rate-limit headroom.
+
+[chains.bitcoin]
+enabled = true
+# Backend kind: "esplora" (Mempool.space / Blockstream) or "blockbook" (Trezor Blockbook v2)
+backend = "esplora"
+# Testnet: https://mempool.space/testnet/api | Mainnet: https://mempool.space/api (or private Esplora)
+rpc_url = "https://mempool.space/testnet/api"
+# api_key = ""
+
+[chains.litecoin]
+enabled = true
+backend = "blockbook"
+# Testnet: https://ltc-testnet.trezor.io | Mainnet: https://ltc1.trezor.io (or private Blockbook)
+rpc_url = "https://ltc-testnet.trezor.io"
+# api_key = ""
+
+[chains.dogecoin]
+enabled = true
+backend = "blockbook"
+# Testnet: https://doge-testnet.trezor.io | Mainnet: https://doge1.trezor.io (or private Blockbook)
+rpc_url = "https://doge-testnet.trezor.io"
+# api_key = ""
+
+[chains.ethereum]
+enabled = true
+# Testnet (Sepolia, chain_id=11155111) | Mainnet (chain_id=1)
+rpc_url = "https://rpc.sepolia.org"
+supports_eip1559 = true
+max_gas_price_gwei = 150
+erc20_gas_limit = 85000
+max_block_chunk_size = 100
+
+[chains.bsc]
+enabled = true
+# Testnet (chain_id=97) | Mainnet (chain_id=56)
+rpc_url = "https://data-seed-prebsc-1-s1.bnbchain.org:8545"
+supports_eip1559 = false
+max_gas_price_gwei = 25
+erc20_gas_limit = 85000
+max_block_chunk_size = 100
+
+[chains.solana]
+enabled = true
+# Testnet/Devnet: https://api.devnet.solana.com | Mainnet: https://api.mainnet-beta.solana.com
+rpc_url = "https://api.devnet.solana.com"
+commitment = "finalized"
+# Fee-payer sponsored sweep address & path (pays tx fees for 0-hop SPL/SOL sweeps):
+# fee_payer_address = "..."
+# fee_payer_derivation_path = "m/44'/501'/2'/0'"
+
+[chains.tron]
+enabled = true
+# Testnet (Nile): https://nile.trongrid.io | Mainnet: https://api.trongrid.io
+rpc_url = "https://nile.trongrid.io"
+# Set `TRON-PRO-API-KEY` via env `SIGWARD_TRON_API_KEY` for TronGrid rate limits.
+# api_key = ""
+
+[chains.ton]
+enabled = true
+# Testnet: https://testnet.toncenter.com/api/v2 | Mainnet: https://toncenter.com/api/v2
+rpc_url = "https://testnet.toncenter.com/api/v2"
+# Set `X-API-Key` via env `SIGWARD_TON_API_KEY` for Toncenter rate limits.
+# api_key = ""
+
+[chains.xrpl]
+enabled = true
+# Testnet: https://s.altnet.rippletest.net:51234 | Mainnet: https://xrplcluster.com
+rpc_url = "https://s.altnet.rippletest.net:51234"
+# Base reserve preserved on dedicated XRP addresses during sweeps (XRP).
+base_reserve_xrp = "1"

@@ -9,7 +9,9 @@ repository.workspace = true
 description = "Axum 0.8 REST API server and HMAC/RBAC authentication middleware for Sigward"
 
 [dependencies]
+aes-gcm = { workspace = true }
 anyhow = { workspace = true }
+async-trait = { workspace = true }
 axum = { workspace = true }
 chrono = { workspace = true }
 hex = { workspace = true }
@@ -28,6 +30,12 @@ tower = { workspace = true }
 tower-http = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
+zeroize = { workspace = true }
 
 [dev-dependencies]
+reqwest = { workspace = true }
+sigward-chains = { workspace = true }
+sigward-client = { workspace = true }
+sigward-keys = { workspace = true }
+sigward-signer = { workspace = true }
 wiremock = { workspace = true }

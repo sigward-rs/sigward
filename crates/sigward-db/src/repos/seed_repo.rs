@@ -91,8 +91,15 @@ impl<'a> SeedRepo<'a> {
         Ok(rows)
     }
 
-    pub async fn update_status(&self, id: Uuid, status: MasterSeedStatus) -> DbResult<MasterSeedRow> {
-        let rotated_at = if matches!(status, MasterSeedStatus::Archived | MasterSeedStatus::Rotating) {
+    pub async fn update_status(
+        &self,
+        id: Uuid,
+        status: MasterSeedStatus,
+    ) -> DbResult<MasterSeedRow> {
+        let rotated_at = if matches!(
+            status,
+            MasterSeedStatus::Archived | MasterSeedStatus::Rotating
+        ) {
             Some(Utc::now())
         } else {
             None

@@ -227,7 +227,11 @@ impl<'a> TransactionRepo<'a> {
     }
 
     pub async fn list(&self, filter: &TransactionFilter) -> DbResult<Vec<TransactionRow>> {
-        let limit = if filter.limit <= 0 { 50 } else { filter.limit.min(500) };
+        let limit = if filter.limit <= 0 {
+            50
+        } else {
+            filter.limit.min(500)
+        };
         let offset = filter.offset.max(0);
         let rows = sqlx::query_as::<_, TransactionRow>(
             r#"

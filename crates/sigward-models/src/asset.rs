@@ -282,7 +282,11 @@ impl AssetRegistry {
     }
 
     /// Resolves either an exact `asset_id` (e.g. `USDT_ETH`) or a `(symbol, chain_hint)` pair.
-    pub fn resolve(&self, currency_or_asset: &str, chain_hint: Option<ChainId>) -> Option<&AssetConfig> {
+    pub fn resolve(
+        &self,
+        currency_or_asset: &str,
+        chain_hint: Option<ChainId>,
+    ) -> Option<&AssetConfig> {
         let key = normalize_asset_id(currency_or_asset);
         if let Some(exact) = self.assets.get(&key).filter(|a| a.enabled) {
             if chain_hint.is_none_or(|c| exact.chain == c) {

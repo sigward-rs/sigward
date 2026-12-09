@@ -4824,9 +4824,14 @@ dependencies = [
  "anyhow",
  "clap",
  "dotenvy",
+ "hex",
+ "rand 0.8.8",
+ "serde_json",
+ "sha2 0.10.9",
  "sigward-chains",
  "sigward-core",
  "sigward-db",
+ "sigward-keys",
  "sigward-models",
  "sigward-monitor",
  "sigward-server",
@@ -4834,6 +4839,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "zeroize",
 ]
 
 [[package]]
@@ -4844,6 +4850,7 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "reqwest 0.12.28",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -4858,6 +4865,7 @@ dependencies = [
 name = "sigward-core"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "chrono",
  "hex",
  "hmac 0.12.1",
@@ -4868,13 +4876,16 @@ dependencies = [
  "sha2 0.10.9",
  "sigward-chains",
  "sigward-db",
+ "sigward-keys",
  "sigward-models",
  "sigward-signer",
+ "sqlx",
  "subtle",
  "tokio",
  "tracing",
  "uuid",
  "wiremock",
+ "zeroize",
 ]
 
 [[package]]
@@ -4943,6 +4954,7 @@ name = "sigward-monitor"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "chrono",
  "hex",
  "hmac 0.12.1",
@@ -4953,9 +4965,10 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "sigward-chains",
- "sigward-core",
  "sigward-db",
+ "sigward-keys",
  "sigward-models",
+ "sigward-signer",
  "tokio",
  "tracing",
  "uuid",
@@ -4966,19 +4979,26 @@ dependencies = [
 name = "sigward-server"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "anyhow",
+ "async-trait",
  "axum",
  "chrono",
  "hex",
  "hmac 0.12.1",
  "prometheus",
+ "reqwest 0.12.28",
  "rust_decimal",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "sigward-chains",
+ "sigward-client",
  "sigward-core",
  "sigward-db",
+ "sigward-keys",
  "sigward-models",
+ "sigward-signer",
  "subtle",
  "tokio",
  "tower",
@@ -4986,6 +5006,7 @@ dependencies = [
  "tracing",
  "uuid",
  "wiremock",
+ "zeroize",
 ]
 
 [[package]]

@@ -79,12 +79,11 @@ impl<'a> DepositAddressRepo<'a> {
     }
 
     pub async fn get_by_id(&self, id: Uuid) -> DbResult<Option<DepositAddressRow>> {
-        let row = sqlx::query_as::<_, DepositAddressRow>(
-            "SELECT * FROM deposit_addresses WHERE id = $1",
-        )
-        .bind(id)
-        .fetch_optional(self.pool)
-        .await?;
+        let row =
+            sqlx::query_as::<_, DepositAddressRow>("SELECT * FROM deposit_addresses WHERE id = $1")
+                .bind(id)
+                .fetch_optional(self.pool)
+                .await?;
         Ok(row)
     }
 
@@ -155,11 +154,7 @@ impl<'a> DepositAddressRepo<'a> {
         Ok(rows)
     }
 
-    pub async fn next_derivation_index(
-        &self,
-        account_id: Uuid,
-        chain: ChainId,
-    ) -> DbResult<i32> {
+    pub async fn next_derivation_index(&self, account_id: Uuid, chain: ChainId) -> DbResult<i32> {
         let next: i32 = sqlx::query_scalar(
             r#"
             SELECT COALESCE(MAX(derivation_index) + 1, 0)

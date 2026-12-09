@@ -113,7 +113,11 @@ impl<'a> WebhookRepo<'a> {
         Ok(rows)
     }
 
-    pub async fn set_endpoint_active(&self, id: Uuid, active: bool) -> DbResult<WebhookEndpointRow> {
+    pub async fn set_endpoint_active(
+        &self,
+        id: Uuid,
+        active: bool,
+    ) -> DbResult<WebhookEndpointRow> {
         sqlx::query_as::<_, WebhookEndpointRow>(
             "UPDATE webhook_endpoints SET active = $2 WHERE id = $1 RETURNING *",
         )
@@ -165,11 +169,7 @@ impl<'a> WebhookRepo<'a> {
         Ok(rows)
     }
 
-    pub async fn mark_delivered(
-        &self,
-        id: Uuid,
-        http_status: i32,
-    ) -> DbResult<WebhookDeliveryRow> {
+    pub async fn mark_delivered(&self, id: Uuid, http_status: i32) -> DbResult<WebhookDeliveryRow> {
         sqlx::query_as::<_, WebhookDeliveryRow>(
             r#"
             UPDATE webhook_deliveries

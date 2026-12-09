@@ -76,11 +76,10 @@ impl<'a> ApiKeyRepo<'a> {
     }
 
     pub async fn list(&self) -> DbResult<Vec<ApiKeyRow>> {
-        let rows = sqlx::query_as::<_, ApiKeyRow>(
-            "SELECT * FROM api_keys ORDER BY created_at DESC",
-        )
-        .fetch_all(self.pool)
-        .await?;
+        let rows =
+            sqlx::query_as::<_, ApiKeyRow>("SELECT * FROM api_keys ORDER BY created_at DESC")
+                .fetch_all(self.pool)
+                .await?;
         Ok(rows)
     }
 

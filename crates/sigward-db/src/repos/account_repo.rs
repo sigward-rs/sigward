@@ -73,15 +73,17 @@ impl<'a> AccountRepo<'a> {
     }
 
     pub async fn get_by_external_id(&self, external_id: &str) -> DbResult<Option<AccountRow>> {
-        let row =
-            sqlx::query_as::<_, AccountRow>("SELECT * FROM accounts WHERE external_id = $1")
-                .bind(external_id)
-                .fetch_optional(self.pool)
-                .await?;
+        let row = sqlx::query_as::<_, AccountRow>("SELECT * FROM accounts WHERE external_id = $1")
+            .bind(external_id)
+            .fetch_optional(self.pool)
+            .await?;
         Ok(row)
     }
 
-    pub async fn find_default_by_type(&self, account_type: AccountType) -> DbResult<Option<AccountRow>> {
+    pub async fn find_default_by_type(
+        &self,
+        account_type: AccountType,
+    ) -> DbResult<Option<AccountRow>> {
         let row = sqlx::query_as::<_, AccountRow>(
             "SELECT * FROM accounts WHERE account_type = $1 AND status = 'active' ORDER BY account_index ASC LIMIT 1",
         )
@@ -113,13 +115,11 @@ impl<'a> AccountRepo<'a> {
     }
 
     pub async fn update_status(&self, id: Uuid, status: AccountStatus) -> DbResult<AccountRow> {
-        sqlx::query_as::<_, AccountRow>(
-            "UPDATE accounts SET status = $2 WHERE id = $1 RETURNING *",
-        )
-        .bind(id)
-        .bind(status.as_str())
-        .fetch_optional(self.pool)
-        .await?
-        .ok_or_else(|| DbError::NotFound(format!("account {id}")))
+        sqlx::query_as::<_, AccountRow>("UPDATE accounts SET status = $2 WHERE id = $1 RETURNING *")
+            .bind(id)
+            .bind(status.as_str())
+            .fetch_optional(self.pool)
+            .await?
+            .ok_or_else(|| DbError::NotFound(format!("account {id}")))
     }
 }

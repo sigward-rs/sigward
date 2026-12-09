@@ -62,14 +62,12 @@ impl<'a> EvmNonceRepo<'a> {
 
         let allocated = current.max(floor);
 
-        sqlx::query(
-            "UPDATE evm_nonces SET next_nonce = $3 WHERE chain = $1 AND address = $2",
-        )
-        .bind(chain.as_str())
-        .bind(&normalized)
-        .bind(allocated + 1)
-        .execute(&mut *db_tx)
-        .await?;
+        sqlx::query("UPDATE evm_nonces SET next_nonce = $3 WHERE chain = $1 AND address = $2")
+            .bind(chain.as_str())
+            .bind(&normalized)
+            .bind(allocated + 1)
+            .execute(&mut *db_tx)
+            .await?;
 
         db_tx.commit().await?;
         Ok(allocated as u64)

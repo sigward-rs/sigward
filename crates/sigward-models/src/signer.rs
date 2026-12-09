@@ -11,6 +11,7 @@ use crate::{ApprovalDecision, ChainId, ErrorCode, KeyCurve, NetworkMode};
 /// to the isolated signing process (`sigward-signer`) over Unix socket or mTLS.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum SignerRequest {
     Ping,
     GetStatus,

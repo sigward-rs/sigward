@@ -102,12 +102,11 @@ impl<'a> ApprovalRepo<'a> {
     }
 
     pub async fn get_rule(&self, id: Uuid) -> DbResult<Option<ApprovalRuleRow>> {
-        let row = sqlx::query_as::<_, ApprovalRuleRow>(
-            "SELECT * FROM approval_rules WHERE id = $1",
-        )
-        .bind(id)
-        .fetch_optional(self.pool)
-        .await?;
+        let row =
+            sqlx::query_as::<_, ApprovalRuleRow>("SELECT * FROM approval_rules WHERE id = $1")
+                .bind(id)
+                .fetch_optional(self.pool)
+                .await?;
         Ok(row)
     }
 

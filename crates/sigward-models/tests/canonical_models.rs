@@ -15,15 +15,50 @@ use uuid::Uuid;
 #[test]
 fn all_nine_chains_serialize_canonical_lowercase_and_map_families() {
     let expected = [
-        (ChainId::Bitcoin, "bitcoin", ChainFamily::Utxo, KeyCurve::Secp256k1),
-        (ChainId::Litecoin, "litecoin", ChainFamily::Utxo, KeyCurve::Secp256k1),
-        (ChainId::Dogecoin, "dogecoin", ChainFamily::Utxo, KeyCurve::Secp256k1),
-        (ChainId::Ethereum, "ethereum", ChainFamily::Evm, KeyCurve::Secp256k1),
+        (
+            ChainId::Bitcoin,
+            "bitcoin",
+            ChainFamily::Utxo,
+            KeyCurve::Secp256k1,
+        ),
+        (
+            ChainId::Litecoin,
+            "litecoin",
+            ChainFamily::Utxo,
+            KeyCurve::Secp256k1,
+        ),
+        (
+            ChainId::Dogecoin,
+            "dogecoin",
+            ChainFamily::Utxo,
+            KeyCurve::Secp256k1,
+        ),
+        (
+            ChainId::Ethereum,
+            "ethereum",
+            ChainFamily::Evm,
+            KeyCurve::Secp256k1,
+        ),
         (ChainId::Bsc, "bsc", ChainFamily::Evm, KeyCurve::Secp256k1),
-        (ChainId::Solana, "solana", ChainFamily::Solana, KeyCurve::Ed25519),
-        (ChainId::Tron, "tron", ChainFamily::Tron, KeyCurve::Secp256k1),
+        (
+            ChainId::Solana,
+            "solana",
+            ChainFamily::Solana,
+            KeyCurve::Ed25519,
+        ),
+        (
+            ChainId::Tron,
+            "tron",
+            ChainFamily::Tron,
+            KeyCurve::Secp256k1,
+        ),
         (ChainId::Ton, "ton", ChainFamily::Ton, KeyCurve::Ed25519),
-        (ChainId::Xrpl, "xrpl", ChainFamily::Xrpl, KeyCurve::Secp256k1),
+        (
+            ChainId::Xrpl,
+            "xrpl",
+            ChainFamily::Xrpl,
+            KeyCurve::Secp256k1,
+        ),
     ];
 
     assert_eq!(ChainId::ALL.len(), expected.len());
@@ -47,10 +82,7 @@ fn signer_rpc_protocol_roundtrips_with_exact_decimal_strings() {
         chain: ChainId::Bitcoin,
         network: NetworkMode::Mainnet,
         asset_id: "BTC".to_string(),
-        derivation_paths: vec![
-            "m/84'/0'/0'/0/0".to_string(),
-            "m/84'/0'/0'/0/4".to_string(),
-        ],
+        derivation_paths: vec!["m/84'/0'/0'/0/0".to_string(), "m/84'/0'/0'/0/4".to_string()],
         to_address: "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4".to_string(),
         memo_tag: None,
         amount: Decimal::from_str("0.50000001").unwrap(),
