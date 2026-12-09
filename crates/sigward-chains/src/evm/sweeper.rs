@@ -76,7 +76,7 @@ impl ChainSweeper for EvmSweeper {
         if eligible.is_empty() {
             return Ok(None);
         }
-        eligible.sort_by(|a, b| b.balance.cmp(&a.balance));
+        eligible.sort_by_key(|a| std::cmp::Reverse(a.balance));
         let source = eligible[0];
 
         let source_addr = parse_evm_address(&source.address)?;

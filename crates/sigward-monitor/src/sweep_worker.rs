@@ -1131,7 +1131,7 @@ mod tests {
                 })
                 .cloned()
                 .collect();
-            rows.sort_by(|a, b| b.amount_satoshis.cmp(&a.amount_satoshis));
+            rows.sort_by_key(|a| std::cmp::Reverse(a.amount_satoshis));
             Ok(rows)
         }
 
@@ -1156,7 +1156,7 @@ mod tests {
                 })
                 .map(|(i, _)| i)
                 .collect();
-            idxs.sort_by(|&a, &b| guard[b].amount_satoshis.cmp(&guard[a].amount_satoshis));
+            idxs.sort_by_key(|&a| std::cmp::Reverse(guard[a].amount_satoshis));
 
             let mut chosen = Vec::new();
             let mut total = 0i64;

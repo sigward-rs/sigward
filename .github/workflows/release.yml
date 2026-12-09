@@ -1,0 +1,368 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.0.0); defaults to current ref"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+  attestations: write
+  id-token: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-Dwarnings"
+
+jobs:
+  verify:
+    name: Verify Workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+
+  build-linux:
+    name: Build Binaries (${{ matrix.target }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            arch: amd64
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    container:
+      image: rust:1-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends pkg-config cmake clang
+          rm -rf /var/lib/apt/lists/*
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: release-${{ matrix.target }}
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+      - name: Build and package release binaries
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          cargo build --release --locked \
+            --package sigward-cli --bin sigward \
+            --package sigward-signer --bin sigward-signer
+          strip target/release/sigward target/release/sigward-signer
+          target/release/sigward --version
+          target/release/sigward-signer --version
+
+          BUNDLE="sigward-${RELEASE_TAG}-${TARGET}"
+          mkdir -p "staging/${BUNDLE}"
+          cp target/release/sigward target/release/sigward-signer "staging/${BUNDLE}/"
+          cp LICENSE-MIT LICENSE-APACHE README.md "staging/${BUNDLE}/"
+          cp -R config "staging/${BUNDLE}/config"
+
+          mkdir -p artifacts
+          tar -C staging -czf "artifacts/${BUNDLE}.tar.gz" "${BUNDLE}"
+          (
+            cd artifacts
+            sha256sum "${BUNDLE}.tar.gz" > "${BUNDLE}.tar.gz.sha256"
+            cat "${BUNDLE}.tar.gz.sha256"
+          )
+      - name: Upload release tarball and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ matrix.target }}
+          path: artifacts/*
+          retention-days: 5
+          if-no-files-found: error
+      - name: Upload raw Linux binaries for multi-arch containers
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-binaries-${{ matrix.arch }}
+          path: |
+            target/release/sigward
+            target/release/sigward-signer
+          retention-days: 1
+          if-no-files-found: error
+
+  build-macos:
+    name: Build Binaries (aarch64-apple-darwin)
+    needs: verify
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: release-aarch64-apple-darwin
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+      - name: Build and package release binaries
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          TARGET: aarch64-apple-darwin
+        run: |
+          cargo build --release --locked \
+            --package sigward-cli --bin sigward \
+            --package sigward-signer --bin sigward-signer
+          strip target/release/sigward target/release/sigward-signer
+          target/release/sigward --version
+          target/release/sigward-signer --version
+
+          BUNDLE="sigward-${RELEASE_TAG}-${TARGET}"
+          mkdir -p "staging/${BUNDLE}"
+          cp target/release/sigward target/release/sigward-signer "staging/${BUNDLE}/"
+          cp LICENSE-MIT LICENSE-APACHE README.md "staging/${BUNDLE}/"
+          cp -R config "staging/${BUNDLE}/config"
+
+          mkdir -p artifacts
+          COPYFILE_DISABLE=1 tar -C staging -czf "artifacts/${BUNDLE}.tar.gz" "${BUNDLE}"
+          (
+            cd artifacts
+            shasum -a 256 "${BUNDLE}.tar.gz" > "${BUNDLE}.tar.gz.sha256"
+            cat "${BUNDLE}.tar.gz.sha256"
+          )
+      - name: Upload release tarball and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-aarch64-apple-darwin
+          path: artifacts/*
+          retention-days: 5
+          if-no-files-found: error
+
+  docker-release:
+    name: Publish Multi-Arch GHCR Images
+    needs: [build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Linux amd64 binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-binaries-amd64
+          path: dist/amd64
+      - name: Download Linux arm64 binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-binaries-arm64
+          path: dist/arm64
+      - name: Ensure binaries are executable
+        run: |
+          chmod +x dist/amd64/sigward dist/amd64/sigward-signer dist/arm64/sigward dist/arm64/sigward-signer
+          ls -lh dist/amd64/ dist/arm64/
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute multi-arch release tags
+        id: tags
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          RAW_TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          VERSION="${RAW_TAG#v}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+
+          emit_tags() {
+            local image="$1"
+            echo "${image}:sha-${SHORT_SHA}"
+            if [[ "${VERSION}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-.*)?$ ]]; then
+              local major="${BASH_REMATCH[1]}"
+              local minor="${BASH_REMATCH[2]}"
+              local prerelease="${BASH_REMATCH[4]}"
+              echo "${image}:${VERSION}"
+              if [[ -z "${prerelease}" ]]; then
+                echo "${image}:${major}.${minor}"
+                echo "${image}:${major}"
+                echo "${image}:latest"
+              fi
+            fi
+          }
+
+          {
+            echo "version=${VERSION}"
+            echo "sigward<<EOF"
+            emit_tags "ghcr.io/sigward-rs/sigward"
+            echo "EOF"
+            echo "signer<<EOF"
+            emit_tags "ghcr.io/sigward-rs/sigward-signer"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - name: Smoke-test linux/amd64 prebuilt images
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./docker/Dockerfile.sigward.prebuilt
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: sigward:release-smoke
+      - name: Smoke-test linux/amd64 signer prebuilt image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./docker/Dockerfile.signer.prebuilt
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: sigward-signer:release-smoke
+      - name: Verify container binaries execute cleanly
+        run: |
+          docker run --rm sigward:release-smoke --version
+          docker run --rm sigward-signer:release-smoke --version
+      - name: Build and push multi-arch sigward image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./docker/Dockerfile.sigward.prebuilt
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.sigward }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/sigward-rs/sigward
+      - name: Build and push multi-arch sigward-signer image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./docker/Dockerfile.signer.prebuilt
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.signer }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/sigward-rs/sigward
+
+  github-release:
+    name: Publish GitHub Release
+    needs: [build-linux, build-macos, docker-release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "${TAG}" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download all release bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-bundle-*
+          merge-multiple: true
+          path: release-assets
+      - name: Generate combined SHA256SUMS.txt
+        run: |
+          cd release-assets
+          LC_ALL=C sha256sum sigward-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Generate release notes
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          cat > release-notes.md <<EOF
+          ## Sigward ${RELEASE_TAG}
+
+          Self-hosted, institutional-grade multi-chain crypto custody vault in Rust supporting **9 blockchains** (Bitcoin, Litecoin, Dogecoin, Ethereum, BNB Smart Chain, Solana, TRON, TON, and XRP Ledger) with an isolated signing daemon (\`sigward-signer\`), declarative policy & M-of-N approval workflows, deposit monitoring, automated sweeping, and HMAC-signed webhooks.
+
+          ### Container Images (Multi-Arch \`linux/amd64\` + \`linux/arm64\`)
+
+          \`\`\`bash
+          docker pull ghcr.io/sigward-rs/sigward:${RELEASE_VERSION}
+          docker pull ghcr.io/sigward-rs/sigward-signer:${RELEASE_VERSION}
+          \`\`\`
+
+          ### Prebuilt Binaries
+
+          Each archive contains stripped \`sigward\` and \`sigward-signer\` binaries, \`config/\` asset registries and example configuration, \`README.md\`, and dual licenses (\`MIT\` / \`Apache-2.0\`):
+
+          - \`sigward-${RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz\` (Linux x86_64, glibc 2.36+)
+          - \`sigward-${RELEASE_TAG}-aarch64-unknown-linux-gnu.tar.gz\` (Linux ARM64, glibc 2.36+)
+          - \`sigward-${RELEASE_TAG}-aarch64-apple-darwin.tar.gz\` (macOS Apple Silicon)
+
+          Verify downloads against \`SHA256SUMS.txt\`:
+
+          \`\`\`bash
+          sha256sum -c SHA256SUMS.txt --ignore-missing
+          \`\`\`
+
+          ### Full Changelog
+
+          See [\`CHANGELOG.md\`](https://github.com/sigward-rs/sigward/blob/${RELEASE_TAG}/CHANGELOG.md).
+
+          ---
+
+          > **If Sigward helps you or saves you money on custody fees, please consider sponsoring development via [GitHub Sponsors](https://github.com/sponsors/tikaydaes).**
+          EOF
+      - name: Create or update GitHub Release
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" \
+              --title "Sigward ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+            gh release upload "${RELEASE_TAG}" release-assets/* --clobber
+          else
+            PRERELEASE_FLAG=()
+            if [[ "${PRERELEASE}" == "true" ]]; then
+              PRERELEASE_FLAG+=(--prerelease)
+            fi
+            gh release create "${RELEASE_TAG}" release-assets/* \
+              --title "Sigward ${RELEASE_TAG}" \
+              --notes-file release-notes.md \
+              "${PRERELEASE_FLAG[@]}"
+          fi

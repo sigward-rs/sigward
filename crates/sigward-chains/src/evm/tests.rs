@@ -86,7 +86,7 @@ fn validates_eip55_checksum_and_rejects_malformed_addresses() {
     assert!(validate_evm_address(&ALICE.to_ascii_lowercase()));
     assert!(validate_evm_address(&format!(
         "0x{}",
-        &ALICE[2..].to_ascii_uppercase()
+        ALICE[2..].to_ascii_uppercase()
     )));
 
     // Invalid EIP-55 checksum (single letter flipped in mixed-case address)

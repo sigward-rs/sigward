@@ -228,10 +228,7 @@ pub fn validate_ton_address(address: &str, network: Option<NetworkMode>) -> bool
     let Ok(parsed) = TonAddress::parse_detailed(address) else {
         return false;
     };
-    if matches!(network, Some(NetworkMode::Mainnet)) && parsed.test_only {
-        return false;
-    }
-    true
+    !(matches!(network, Some(NetworkMode::Mainnet)) && parsed.test_only)
 }
 
 /// Converts any valid TON address (raw or user-friendly) to canonical raw format (`wc:hash`).

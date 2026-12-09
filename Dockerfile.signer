@@ -4,7 +4,7 @@
 # - Compatible with `--read-only` root filesystem (mount `/run/sigward` as a writable volume/tmpfs).
 # - Fails closed on startup if required encryption credentials or listener flags are omitted.
 
-FROM rust:1.85-bookworm AS builder
+FROM rust:1-bookworm AS builder
 
 WORKDIR /src
 
@@ -25,6 +25,12 @@ RUN cargo build --release --locked --package sigward-signer --bin sigward-signer
     && chmod 0750 /runtime-dirs/etc/sigward-signer
 
 FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
+
+LABEL org.opencontainers.image.title="sigward-signer" \
+      org.opencontainers.image.description="Sigward isolated hardened signing daemon" \
+      org.opencontainers.image.source="https://github.com/sigward-rs/sigward" \
+      org.opencontainers.image.url="https://github.com/sigward-rs/sigward" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0"
 
 COPY --from=builder --chown=65532:65532 /runtime-dirs/run/sigward /run/sigward
 COPY --from=builder --chown=65532:65532 /runtime-dirs/etc/sigward-signer /etc/sigward-signer

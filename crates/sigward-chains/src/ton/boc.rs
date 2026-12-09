@@ -442,7 +442,7 @@ impl CellBuilder {
                 "TON cell bit capacity (1023) exceeded".to_string(),
             ));
         }
-        if self.bit_len % 8 == 0 {
+        if self.bit_len.is_multiple_of(8) {
             self.data.extend_from_slice(bytes);
             self.bit_len += bytes.len() * 8;
         } else {

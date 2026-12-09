@@ -347,7 +347,7 @@ pub fn trx_to_sun_ceil(trx: Decimal) -> SigwardResult<u64> {
 /// Falls back to the original string if it is not hex-encoded UTF-8.
 pub fn decode_tron_message(msg: &str) -> String {
     let trimmed = msg.trim();
-    if !trimmed.is_empty() && trimmed.len() % 2 == 0 {
+    if !trimmed.is_empty() && trimmed.len().is_multiple_of(2) {
         if let Ok(bytes) = hex::decode(trimmed) {
             if let Ok(text) = String::from_utf8(bytes) {
                 if !text.is_empty()

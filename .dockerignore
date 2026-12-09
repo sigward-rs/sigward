@@ -1,0 +1,7 @@
+.git
+.github
+target
+docs
+docker-compose.yml
+CHANGELOG.md
+*.log

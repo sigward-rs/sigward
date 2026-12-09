@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1.7
+# Minimal, hardened distroless runtime image for `sigward-signer`, packaged
+# directly from native prebuilt binaries (`dist/<TARGETARCH>/sigward-signer`).
+# - Runs strictly as non-root UID/GID 65532 (`nonroot`) with zero shell or package manager.
+# - Compatible with `--read-only` root filesystem (mount `/run/sigward` as a writable volume/tmpfs).
+
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS dirs
+
+RUN mkdir -p /runtime-dirs/run/sigward /runtime-dirs/etc/sigward-signer \
+    && chmod 0700 /runtime-dirs/run/sigward \
+    && chmod 0750 /runtime-dirs/etc/sigward-signer
+
+FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
+
+ARG TARGETARCH
+
+LABEL org.opencontainers.image.title="sigward-signer" \
+      org.opencontainers.image.description="Sigward isolated hardened signing daemon" \
+      org.opencontainers.image.source="https://github.com/sigward-rs/sigward" \
+      org.opencontainers.image.url="https://github.com/sigward-rs/sigward" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0"
+
+COPY --from=dirs --chown=65532:65532 /runtime-dirs/run/sigward /run/sigward
+COPY --from=dirs --chown=65532:65532 /runtime-dirs/etc/sigward-signer /etc/sigward-signer
+COPY --chmod=0755 dist/${TARGETARCH}/sigward-signer /usr/local/bin/sigward-signer
+
+ENV SIGWARD_SIGNER_UNIX_SOCKET=/run/sigward/signer.sock \
+    SIGWARD_KEYSTORE_MODE=local \
+    RUST_LOG=info,sigward_signer=info,sigward_keys=info
+
+USER 65532:65532
+
+ENTRYPOINT ["/usr/local/bin/sigward-signer"]

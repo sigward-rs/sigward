@@ -2,7 +2,7 @@
 # Multi-stage build for the Sigward control-plane binary (`sigward`: serve | monitor | all | migrate | admin).
 # Private keys NEVER enter this container — signing is delegated over UDS or mTLS to `sigward-signer`.
 
-FROM rust:1.85-bookworm AS builder
+FROM rust:1-bookworm AS builder
 
 WORKDIR /src
 
@@ -26,6 +26,12 @@ RUN cargo build --release --locked --package sigward-cli --bin sigward \
     && chmod 0755 /runtime-dirs/etc/sigward
 
 FROM debian:bookworm-slim AS runtime
+
+LABEL org.opencontainers.image.title="sigward" \
+      org.opencontainers.image.description="Sigward self-hosted multi-chain crypto custody control plane" \
+      org.opencontainers.image.source="https://github.com/sigward-rs/sigward" \
+      org.opencontainers.image.url="https://github.com/sigward-rs/sigward" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \

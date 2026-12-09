@@ -4,7 +4,7 @@
   <p><strong>Self-hosted, institutional-grade multi-chain crypto custody vault in Rust.</strong></p>
   <p>
     <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0" /></a>
-    <img src="https://img.shields.io/badge/rust-2021%20%7C%201.82%2B-orange.svg" alt="Rust 2021" />
+    <img src="https://img.shields.io/badge/rust-2021%20%7C%201.91%2B-orange.svg" alt="Rust 2021" />
     <img src="https://img.shields.io/badge/chains-9%20supported-2ea043.svg" alt="9 Chains Supported" />
   </p>
 </div>
@@ -89,7 +89,7 @@
 
 ### Prerequisites
 
-- Rust 1.82+ (`edition = "2021"`)
+- Rust 1.91+ (`edition = "2021"`)
 - PostgreSQL 15+
 
 ### Build & Test
