@@ -1,0 +1,75 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sigward-models",
+    "crates/sigward-db",
+    "crates/sigward-keys",
+    "crates/sigward-signer",
+    "crates/sigward-chains",
+    "crates/sigward-core",
+    "crates/sigward-server",
+    "crates/sigward-monitor",
+    "crates/sigward-client",
+    "crates/sigward-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+authors = ["Sigward Contributors"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sigward-rs/sigward"
+homepage = "https://github.com/sigward-rs/sigward"
+
+[workspace.dependencies]
+# Async runtime & traits
+tokio = { version = "1.45", features = ["full"] }
+async-trait = "0.1"
+
+# HTTP server & client
+axum = { version = "0.8", features = ["macros"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Serialization & config
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+dotenvy = "0.15"
+clap = { version = "4.5", features = ["derive", "env"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "postgres", "chrono", "uuid", "rust_decimal", "migrate"] }
+
+# Numeric, identifiers & time
+rust_decimal = { version = "1.37", features = ["serde", "serde-with-str", "db-postgres"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.16", features = ["v4", "serde"] }
+
+# Crypto primitives & memory safety
+zeroize = { version = "1.8", features = ["derive"] }
+hex = "0.4"
+base64 = "0.22"
+sha2 = "0.10"
+hmac = "0.12"
+rand = "0.8"
+subtle = "2.6"
+
+# Error handling & observability
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Internal workspace crates
+sigward-models = { path = "crates/sigward-models" }
+sigward-db = { path = "crates/sigward-db" }
+sigward-keys = { path = "crates/sigward-keys" }
+sigward-signer = { path = "crates/sigward-signer" }
+sigward-chains = { path = "crates/sigward-chains" }
+sigward-core = { path = "crates/sigward-core" }
+sigward-server = { path = "crates/sigward-server" }
+sigward-monitor = { path = "crates/sigward-monitor" }
+sigward-client = { path = "crates/sigward-client" }

@@ -1,0 +1,22 @@
+[package]
+name = "sigward-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core custody orchestration, policy engine, and approval workflows for Sigward"
+
+[dependencies]
+chrono = { workspace = true }
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sigward-chains = { workspace = true }
+sigward-db = { workspace = true }
+sigward-models = { workspace = true }
+sigward-signer = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }

@@ -1,0 +1,23 @@
+[package]
+name = "sigward-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Axum 0.8 REST API server and HMAC/RBAC authentication middleware for Sigward"
+
+[dependencies]
+anyhow = { workspace = true }
+axum = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sigward-core = { workspace = true }
+sigward-db = { workspace = true }
+sigward-models = { workspace = true }
+tokio = { workspace = true }
+tower = { workspace = true }
+tower-http = { workspace = true }
+tracing = { workspace = true }

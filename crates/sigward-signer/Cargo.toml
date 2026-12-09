@@ -1,0 +1,29 @@
+[package]
+name = "sigward-signer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Isolated signing daemon and Unix-socket / mTLS SignerClient for Sigward"
+
+[lib]
+name = "sigward_signer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sigward-signer"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sigward-keys = { workspace = true }
+sigward-models = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

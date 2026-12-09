@@ -1,0 +1,22 @@
+[package]
+name = "sigward-monitor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Multi-chain deposit watcher, automated sweeper, and HMAC webhook dispatcher for Sigward"
+
+[dependencies]
+anyhow = { workspace = true }
+chrono = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sigward-chains = { workspace = true }
+sigward-core = { workspace = true }
+sigward-db = { workspace = true }
+sigward-models = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }

@@ -1,0 +1,28 @@
+[package]
+name = "sigward-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Unified CLI binary for running and administering Sigward"
+
+[[bin]]
+name = "sigward"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+dotenvy = { workspace = true }
+sigward-chains = { workspace = true }
+sigward-core = { workspace = true }
+sigward-db = { workspace = true }
+sigward-models = { workspace = true }
+sigward-monitor = { workspace = true }
+sigward-server = { workspace = true }
+sigward-signer = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

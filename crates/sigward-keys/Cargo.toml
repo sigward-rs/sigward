@@ -1,0 +1,17 @@
+[package]
+name = "sigward-keys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Key store traits, envelope encryption, BIP-32/44/84 and SLIP-0010 derivation for Sigward"
+
+[dependencies]
+async-trait = { workspace = true }
+serde = { workspace = true }
+sigward-models = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+zeroize = { workspace = true }
